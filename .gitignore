@@ -1,0 +1,5 @@
+media/
+**/.downloaded.txt
+**/ytdlp.log
+config/channels.list
+.env

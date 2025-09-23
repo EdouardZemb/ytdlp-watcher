@@ -1,0 +1,17 @@
+# Lignes vides et commençant par # ignorées.
+# Deux formats acceptés :
+# 1) Nom;URL                      -> plateforme auto-détectée
+# 2) Plateforme;Nom;URL           -> plateforme imposée (ex: youtube, vimeo, tiktok)
+
+# Exemples :
+# Auto-détection
+Onur Mutlu Lectures;https://www.youtube.com/@OnurMutluLectures
+Feldup;https://www.youtube.com/@Feldup
+The Daily Show;https://www.youtube.com/@TheDailyShow
+
+# Plateforme imposée
+# vimeo;NOWNESS;https://vimeo.com/channels/nowness
+# dailymotion;Brut;https://www.dailymotion.com/Brut
+# tiktok;SomeCreator;https://www.tiktok.com/@somecreator
+# soundcloud;MyFavPodcast;https://soundcloud.com/user-123456/sets/podcast
+# twitch;StreamerX;https://www.twitch.tv/streamerx/v
