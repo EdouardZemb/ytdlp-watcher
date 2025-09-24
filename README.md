@@ -75,12 +75,10 @@ sudo cp systemd/ytdlp-watcher.timer /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now ytdlp-watcher.timer
 ```
-Create `/etc/ytdlp-watcher.env` with your preferred configuration so the service picks up credentials without editing the unit file:
+Copy `config/example.env` to where the service can read it (e.g. `/etc/ytdlp-watcher.env`) and adjust to your environment so the service picks up credentials without editing the unit file:
 ```bash
-sudo tee /etc/ytdlp-watcher.env > /dev/null <<'ENV'
-CHANNELS_FILE=/etc/ytdlp/channels.list
-BASE_ROOT=/srv/media/ytdlp
-ENV
+sudo cp config/example.env /etc/ytdlp-watcher.env
+sudo $EDITOR /etc/ytdlp-watcher.env
 ```
 
 These examples assume a system-wide installation; adapt paths and permissions for user units as needed. To set custom paths or change the working directory, create a drop-in override:
