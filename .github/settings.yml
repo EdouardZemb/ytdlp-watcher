@@ -1,0 +1,22 @@
+# Managed repository settings (requires Probot Settings app)
+repository:
+  default_branch: main
+branches:
+  - name: main
+    protection:
+      required_status_checks:
+        strict: true
+        contexts:
+          - "Shellcheck / shellcheck"
+      enforce_admins: true
+      required_linear_history: true
+      allow_force_pushes: false
+      allow_deletions: false
+      required_pull_request_reviews:
+        require_code_owner_reviews: true
+        required_approving_review_count: 1
+        dismiss_stale_reviews: true
+        required_review_thread_resolution: true
+      restrictions: null
+      required_conversation_resolution: true
+      lock_branch: false
