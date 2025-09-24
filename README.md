@@ -103,6 +103,13 @@ Each channel writes to its own `ytdlp.log`. Use `logrotate` (or a similar tool) 
 ```
 Adjust the glob to match your `BASE_ROOT`, increase `rotate` if you need to retain more history, and add a `su user group` directive if the watcher runs as a non-root user.
 
+## Smoke Test
+Execute `bin/smoke-test.sh` to run a dry-run against a single video:
+```bash
+bash bin/smoke-test.sh
+```
+The script creates a temporary workspace, disables subtitles/thumbnails, and supplies `--simulate --skip-download` so no files are written. Set `KEEP_SMOKE_ARTIFACTS=1` if you want to inspect the generated `ytdlp.log` after the run.
+
 ## Development Tips
 - Run `shellcheck bin/ytdlp-watcher.sh` before committing changes to keep the script linted.
 - Test with the sample configuration and a disposable `BASE_ROOT` to avoid polluting your main media library.
