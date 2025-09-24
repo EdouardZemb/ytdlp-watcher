@@ -1,0 +1,17 @@
+[Unit]
+Description=Fetch the latest videos with ytdlp-watcher
+Documentation=https://github.com/EdouardZemb/ytdlp-watcher
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/ytdlp-watcher
+ExecStart=/opt/ytdlp-watcher/bin/ytdlp-watcher.sh
+EnvironmentFile=-/etc/ytdlp-watcher.env
+Environment=CHANNELS_FILE=/etc/ytdlp/channels.list
+Environment=BASE_ROOT=/srv/media/ytdlp
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

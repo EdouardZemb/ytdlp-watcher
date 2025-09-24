@@ -68,20 +68,42 @@ Adjust behaviour through environment variables when launching `bin/ytdlp-watcher
 Unset or set any variable to an empty string (`VARIABLE=""`) to disable that behaviour for a specific run.
 
 ## Running with systemd
-Service and timer templates live under `systemd/`. Copy the unit files into `/etc/systemd/system/` (or `~/.config/systemd/user/`), adjust environment overrides (e.g. `BASE_ROOT`, `CHANNELS_FILE`), then enable and start the timer:
+Sample unit files live under `systemd/`. Update the `ExecStart`, `WorkingDirectory`, and defaults to match where you install the watcher, then copy them into `/etc/systemd/system/` (or `~/.config/systemd/user/`):
 ```bash
 sudo cp systemd/ytdlp-watcher.service /etc/systemd/system/
 sudo cp systemd/ytdlp-watcher.timer /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now ytdlp-watcher.timer
 ```
-These examples assume a system-wide installation; adapt paths and permissions for user units as needed. To set custom paths, create an override that exports the required environment variables:
+Create `/etc/ytdlp-watcher.env` with your preferred configuration so the service picks up credentials without editing the unit file:
+```bash
+sudo tee /etc/ytdlp-watcher.env > /dev/null <<'ENV'
+CHANNELS_FILE=/etc/ytdlp/channels.list
+BASE_ROOT=/srv/media/ytdlp
+ENV
+```
+
+These examples assume a system-wide installation; adapt paths and permissions for user units as needed. To set custom paths or change the working directory, create a drop-in override:
 ```bash
 sudo mkdir -p /etc/systemd/system/ytdlp-watcher.service.d
-printf "[Service]\nEnvironment=BASE_ROOT=/srv/media/ytdlp\nEnvironment=CHANNELS_FILE=/etc/ytdlp/channels.list\n" | sudo tee /etc/systemd/system/ytdlp-watcher.service.d/override.conf
+printf "[Service]\nWorkingDirectory=/srv/ytdlp-watcher\nEnvironment=BASE_ROOT=/srv/media/ytdlp\nEnvironment=CHANNELS_FILE=/srv/ytdlp-watcher/config/channels.list\n" | sudo tee /etc/systemd/system/ytdlp-watcher.service.d/override.conf
 sudo systemctl daemon-reload
 sudo systemctl enable --now ytdlp-watcher.timer
 ```
+
+## Log Rotation
+Each channel writes to its own `ytdlp.log`. Use `logrotate` (or a similar tool) to keep logs manageable. Example configuration for `/etc/logrotate.d/ytdlp-watcher`:
+```
+/srv/media/ytdlp/*/*/ytdlp.log {
+  daily
+  rotate 14
+  compress
+  missingok
+  notifempty
+  copytruncate
+}
+```
+Adjust the glob to match your `BASE_ROOT`, increase `rotate` if you need to retain more history, and add a `su user group` directive if the watcher runs as a non-root user.
 
 ## Development Tips
 - Run `shellcheck bin/ytdlp-watcher.sh` before committing changes to keep the script linted.
