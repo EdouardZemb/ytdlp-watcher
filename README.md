@@ -88,5 +88,11 @@ sudo systemctl enable --now ytdlp-watcher.timer
 - Test with the sample configuration and a disposable `BASE_ROOT` to avoid polluting your main media library.
 - Review `ytdlp.log` after each run for errors or rate-limit warnings.
 
+## Contributing
+Contributions are welcome! Please open an issue or draft pull request describing the change you have in mind.
+- Follow the existing Bash style (`set -euo pipefail`, two-space indentation, descriptive variable names).
+- Use Conventional Commits (`feat:`, `fix:`, `docs:`, etc.) for commit messages.
+- Run `shellcheck bin/ytdlp-watcher.sh` and smoke-test the watcher with the sample configuration before submitting.
+
 ## License
-This project currently has no explicit license. Add one if you plan to distribute the code.
+This project is licensed under the [MIT License](LICENSE).
