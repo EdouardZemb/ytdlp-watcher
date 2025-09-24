@@ -1,0 +1,92 @@
+# ytdlp-watcher
+
+Automates recurring `yt-dlp` runs for a curated list of channels. The watcher reads a semicolon-separated configuration file, resolves a target platform, and downloads the newest video for each entry while keeping per-channel archives and logs tidy.
+
+## Features
+- Polls each configured channel and grabs only the latest upload or stream.
+- Persists state in `.downloaded.txt` archives to avoid duplicate downloads.
+- Captures execution details in per-channel `ytdlp.log` files.
+- Works with mixed platforms (YouTube, Vimeo, Twitch, etc.) detected from each URL.
+- Guards against concurrent executions via a lock directory so multiple runs do not clash.
+
+## Prerequisites
+- Bash 4+
+- `yt-dlp`
+- `ffmpeg`
+
+Install `yt-dlp` and `ffmpeg` with your package manager (e.g. `sudo apt install yt-dlp ffmpeg`) before running the watcher.
+
+## Quick Start
+1. Copy the sample channel list and edit it to suit your subscriptions:
+   ```bash
+   cp config/channels.list.sample config/channels.list
+   ```
+2. Update `config/channels.list` with one channel per line. See [Channel List Format](#channel-list-format) for details.
+3. Run the watcher with a disposable workspace to verify your setup. Use your copy of the channel list and point `BASE_ROOT` at a scratch directory:
+   ```bash
+   CHANNELS_FILE=config/channels.list BASE_ROOT="$HOME/tmp/ytdlp-test" bash bin/ytdlp-watcher.sh
+   ```
+4. Review the generated directories under `$BASE_ROOT`, check `ytdlp.log`, and confirm videos downloaded successfully.
+5. When satisfied, point `BASE_ROOT` to the real storage location (for example `BASE_ROOT=$HOME/Videos/ytdlp`) and run the script regularly (manually, via cron, or with systemd).
+
+## Channel List Format
+Each non-comment line in `config/channels.list` must use semicolons (`;`) as separators. Two layouts are accepted:
+
+- `Name;URL` – the platform is auto-detected from the URL domain.
+- `Platform;Name;URL` – supply the platform explicitly (useful for unknown hosts).
+
+Examples:
+```
+Kurzgesagt;https://www.youtube.com/@kurzgesagt
+youtube;My Favourite Streamer;https://www.youtube.com/channel/UC123...
+```
+Blank lines and lines starting with `#` are ignored.
+
+## Output Layout
+Downloads are grouped under `$BASE_ROOT/<platform>/<channel>/`. For each channel the watcher maintains:
+- media files named with the configured template (defaults to `%(upload_date>%Y-%m-%d)s - %(title).120s [%(id)s].%(ext)s`)
+- `.downloaded.txt` containing the `yt-dlp` archive of processed video IDs
+- `ytdlp.log` with timestamped runs and command output
+
+## Configuration Reference
+Adjust behaviour through environment variables when launching `bin/ytdlp-watcher.sh`:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `CHANNELS_FILE` | `$HOME/.config/ytdlp/channels.list` | Path to the channel list file. |
+| `BASE_ROOT` | `/mnt/c/Users/e.zemb/Videos` | Root directory for downloads, archives, and logs. Override this to the directory where you want media stored. |
+| `FORMAT` | `bestvideo[ext=mp4]+bestaudio[ext=m4a]/best` | Requested media format passed to `yt-dlp`. |
+| `TEMPLATE` | `%(upload_date>%Y-%m-%d)s - %(title).120s [%(id)s].%(ext)s` | Output file naming template. |
+| `SUBS` | `--write-subs --sub-langs all,-auto --embed-subs` | Subtitle handling options. Set to empty to disable. |
+| `THUMBS` | `--write-thumbnail --convert-thumbnails jpg --embed-thumbnail` | Thumbnail handling options. Set to empty to disable. |
+| `META` | `--embed-metadata` | Metadata embedding flags. Set to empty to disable. |
+| `ONLY_LATEST_OPTS` | `--playlist-items 1` | Ensures only the latest entry per channel downloads. |
+| `YTDLP_EXTRA` | `--concurrent-fragments 5 --sleep-interval 1 --max-sleep-interval 3` | Additional `yt-dlp` tweaks for performance and throttling. |
+| `LOCK_DIR` | `/tmp/ytdlp-watch-latest.lock` | Directory used to prevent concurrent runs. |
+| `FILTER_NOT_UPCOMING_EXPR` | `live_status != "is_upcoming"` | Skip upcoming streams. Override with caution. |
+
+Unset or set any variable to an empty string (`VARIABLE=""`) to disable that behaviour for a specific run.
+
+## Running with systemd
+Service and timer templates live under `systemd/`. Copy the unit files into `/etc/systemd/system/` (or `~/.config/systemd/user/`), adjust environment overrides (e.g. `BASE_ROOT`, `CHANNELS_FILE`), then enable and start the timer:
+```bash
+sudo cp systemd/ytdlp-watcher.service /etc/systemd/system/
+sudo cp systemd/ytdlp-watcher.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now ytdlp-watcher.timer
+```
+These examples assume a system-wide installation; adapt paths and permissions for user units as needed. To set custom paths, create an override that exports the required environment variables:
+```bash
+sudo mkdir -p /etc/systemd/system/ytdlp-watcher.service.d
+printf "[Service]\nEnvironment=BASE_ROOT=/srv/media/ytdlp\nEnvironment=CHANNELS_FILE=/etc/ytdlp/channels.list\n" | sudo tee /etc/systemd/system/ytdlp-watcher.service.d/override.conf
+sudo systemctl daemon-reload
+sudo systemctl enable --now ytdlp-watcher.timer
+```
+
+## Development Tips
+- Run `shellcheck bin/ytdlp-watcher.sh` before committing changes to keep the script linted.
+- Test with the sample configuration and a disposable `BASE_ROOT` to avoid polluting your main media library.
+- Review `ytdlp.log` after each run for errors or rate-limit warnings.
+
+## License
+This project currently has no explicit license. Add one if you plan to distribute the code.
