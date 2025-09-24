@@ -83,11 +83,35 @@ download_latest() {
     --match-filter "$FILTER_NOT_UPCOMING_EXPR"
   )
 
-  [[ -n "$SUBS"   ]] && cmd+=( $SUBS )
-  [[ -n "$THUMBS" ]] && cmd+=( $THUMBS )
-  [[ -n "$META"   ]] && cmd+=( $META )
-  [[ -n "$ONLY_LATEST_OPTS" ]] && cmd+=( $ONLY_LATEST_OPTS )
-  [[ -n "$YTDLP_EXTRA"     ]] && cmd+=( $YTDLP_EXTRA )
+  if [[ -n "$SUBS" ]]; then
+    local -a subs_args
+    read -r -a subs_args <<< "$SUBS"
+    cmd+=( "${subs_args[@]}" )
+  fi
+
+  if [[ -n "$THUMBS" ]]; then
+    local -a thumb_args
+    read -r -a thumb_args <<< "$THUMBS"
+    cmd+=( "${thumb_args[@]}" )
+  fi
+
+  if [[ -n "$META" ]]; then
+    local -a meta_args
+    read -r -a meta_args <<< "$META"
+    cmd+=( "${meta_args[@]}" )
+  fi
+
+  if [[ -n "$ONLY_LATEST_OPTS" ]]; then
+    local -a latest_args
+    read -r -a latest_args <<< "$ONLY_LATEST_OPTS"
+    cmd+=( "${latest_args[@]}" )
+  fi
+
+  if [[ -n "$YTDLP_EXTRA" ]]; then
+    local -a extra_args
+    read -r -a extra_args <<< "$YTDLP_EXTRA"
+    cmd+=( "${extra_args[@]}" )
+  fi
   cmd+=( "$url" )
 
   {
@@ -138,4 +162,3 @@ while IFS= read -r raw; do
 done < "$CHANNELS_FILE"
 
 exit $overall_rc
-
