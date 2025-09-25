@@ -1,0 +1,5 @@
+# CODEOWNERS ensures critical paths get review from maintainers.
+# Update the handles below to match your GitHub usernames or teams.
+* @ezemb
+/bin/ @ezemb
+/systemd/ @ezemb

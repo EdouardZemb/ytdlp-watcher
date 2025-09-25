@@ -1,33 +1,33 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# === Paramètres globaux ===
+# === Global parameters ===
 CHANNELS_FILE="${CHANNELS_FILE:-$HOME/.config/ytdlp/channels.list}"
-BASE_ROOT="${BASE_ROOT:-/mnt/c/Users/e.zemb/Videos}"   # arbo: <BASE_ROOT>/<plateforme>/<nom>
+BASE_ROOT="${BASE_ROOT:-/mnt/c/Users/e.zemb/Videos}"   # structure: <BASE_ROOT>/<platform>/<name>
 FORMAT="${FORMAT:-bestvideo[ext=mp4]+bestaudio[ext=m4a]/best}"
 TEMPLATE="${TEMPLATE:-%(upload_date>%Y-%m-%d)s - %(title).120s [%(id)s].%(ext)s}"
 
-# Sous-titres / miniatures / métadonnées (mets "" pour désactiver)
+# Subtitles / thumbnails / metadata (set to "" to disable)
 SUBS="${SUBS:---write-subs --sub-langs all,-auto --embed-subs}"
 THUMBS="${THUMBS:---write-thumbnail --convert-thumbnails jpg --embed-thumbnail}"
 META="${META:---embed-metadata}"
 
-# Options utiles yt-dlp
+# yt-dlp options
 YTDLP_EXTRA="${YTDLP_EXTRA:---concurrent-fragments 5 --sleep-interval 1 --max-sleep-interval 3}"
 ONLY_LATEST_OPTS="${ONLY_LATEST_OPTS:---playlist-items 1}"
 FILTER_NOT_UPCOMING_EXPR='live_status != "is_upcoming"'
 
-# Verrou anti-exécutions concurrentes
+# Prevent concurrent runs
 LOCK_DIR="${LOCK_DIR:-/tmp/ytdlp-watch-latest.lock}"
 trap 'rm -rf "$LOCK_DIR"' EXIT
 if ! mkdir "$LOCK_DIR" 2>/dev/null; then
-  echo "Un autre run est en cours (lock: $LOCK_DIR)."
+  echo "Another run is already in progress (lock: $LOCK_DIR)."
   exit 0
 fi
 
-command -v yt-dlp >/dev/null || { echo "yt-dlp introuvable."; exit 1; }
-command -v ffmpeg  >/dev/null || { echo "ffmpeg introuvable."; exit 1; }
-[[ -f "$CHANNELS_FILE" ]] || { echo "Fichier des chaînes introuvable: $CHANNELS_FILE"; exit 1; }
+command -v yt-dlp >/dev/null || { echo "yt-dlp not found."; exit 1; }
+command -v ffmpeg  >/dev/null || { echo "ffmpeg not found."; exit 1; }
+[[ -f "$CHANNELS_FILE" ]] || { echo "Channels file not found: $CHANNELS_FILE"; exit 1; }
 
 detect_platform() {
   local url="$1"
@@ -70,7 +70,7 @@ download_latest() {
 
   mkdir -p "$base_dir"
 
-  # Construire la ligne de commande avec des tableaux (évite les soucis de quoting)
+  # Build the command using arrays to avoid quoting issues
   local -a cmd=( yt-dlp
     --ignore-errors
     --no-overwrites
@@ -120,25 +120,25 @@ download_latest() {
     echo "+ ${cmd[*]}"
   } >>"$log_file"
 
-  # --- Ne pas laisser 'set -e' casser la boucle : capturer le code de retour ---
+  # --- Prevent 'set -e' from breaking the loop: capture the exit code ---
   set +e
   "${cmd[@]}" >>"$log_file" 2>&1
   rc=$?
   set -e
 
-  # Quelques codes non fatals possibles : traite-les comme « on continue »
-  # 0: OK ; 1/2: erreurs génériques/téléchargement ; d’autres codes existent selon les cas.
+  # Some non-fatal codes are expected: treat them as "continue"
+  # 0: OK ; 1/2: generic/download errors; other codes may occur depending on the case.
   if [[ $rc -eq 0 ]]; then
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] SUCCÈS $platform / $name (rc=$rc)" >>"$log_file"
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] SUCCESS $platform / $name (rc=$rc)" >>"$log_file"
     return 0
   else
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] ÉCHEC  $platform / $name (rc=$rc) — je continue avec la suivante" >>"$log_file"
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] FAILURE $platform / $name (rc=$rc) - continuing with the next entry" >>"$log_file"
     overall_rc=1
-    return 0  # on CONTINUE la boucle
+    return 0  # continue loop
   fi
 }
 
-# Lecture des lignes (Nom;URL) ou (Plateforme;Nom;URL)
+# Read lines in (Name;URL) or (Platform;Name;URL)
 while IFS= read -r raw; do
   [[ -z "${raw// }" ]] && continue
   [[ "$raw" =~ ^[[:space:]]*# ]] && continue
@@ -151,7 +151,7 @@ while IFS= read -r raw; do
   fi
 
   if [[ -z "${name:-}" || -z "${url:-}" ]]; then
-    echo "Ligne invalide (attendu: Nom;URL ou Plateforme;Nom;URL) -> $raw"
+    echo "Invalid line (expected: Name;URL or Platform;Name;URL) -> $raw"
     overall_rc=1
     continue
   fi
